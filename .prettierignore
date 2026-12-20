@@ -6,3 +6,5 @@ node_modules
 package-lock.json
 models/radio.forma
 src/assets
+# Written by the rolling-release generator.
+.github/workflows/rolling-release.yml
