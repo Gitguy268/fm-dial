@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>fm-dial</title>
+    <meta
+      name="description"
+      content="Internet radio behind the glass dial of a 1950s tube radio: real stations from Radio Browser, static between them, tubes that warm up."
+    />
+    <meta name="theme-color" content="#120d0a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://gitguy268.github.io/fm-dial/" />
+    <meta property="og:title" content="fm-dial" />
+    <meta
+      property="og:description"
+      content="Internet radio behind the glass dial of a 1950s tube radio, with static between the stations."
+    />
+    <meta property="og:image" content="https://gitguy268.github.io/fm-dial/og.jpg" />
+    <meta property="og:url" content="https://gitguy268.github.io/fm-dial/" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <canvas
+      id="scene"
+      aria-label="A 1950s tube radio on a sideboard. Drag a knob to turn it, press a key, drag the pointer along the dial."
+    ></canvas>
+
+    <header class="bar top">
+      <span class="wordmark">fm-dial</span>
+      <nav aria-label="View">
+        <button id="country" type="button" title="Home country (decides the stations)">NL</button>
+        <button id="light" type="button" aria-pressed="false" title="Daylight (L)">Day</button>
+        <button id="view" type="button" title="Next view (C)">View</button>
+        <button id="photo" type="button" title="Photo mode: a path-traced still (P)" hidden>
+          Photo
+        </button>
+        <button id="about" type="button" title="About and credits">About</button>
+      </nav>
+    </header>
+
+    <section id="caption" data-state="off" aria-label="Now playing">
+      <p id="station-name">fm-dial</p>
+      <p id="station-details">Press FM, MW or SW to switch on</p>
+      <a id="station-home" href="#" target="_blank" rel="noopener noreferrer" hidden
+        >Station website</a
+      >
+    </section>
+
+    <section class="strip" aria-label="Radio controls">
+      <div class="keys" role="group" aria-label="Keys">
+        <button type="button" data-key="off" aria-pressed="true">Off</button>
+        <button type="button" data-key="fm" aria-pressed="false">FM</button>
+        <button type="button" data-key="mw" aria-pressed="false">MW</button>
+        <button type="button" data-key="sw" aria-pressed="false">SW</button>
+        <button type="button" data-key="tone" aria-pressed="false" title="Speech tone (T)">
+          Tone
+        </button>
+      </div>
+      <label class="slider">
+        <span>Tuning</span>
+        <input id="tuning" type="range" min="0" max="1000" step="1" value="420" />
+      </label>
+      <label class="slider small">
+        <span>Volume</span>
+        <input id="volume" type="range" min="0" max="100" step="1" value="45" />
+      </label>
+    </section>
+
+    <div id="flat-dial" hidden><span id="flat-pointer"></span></div>
+    <p id="status" role="status" hidden></p>
+    <p id="live" class="visually-hidden" aria-live="polite"></p>
+    <div id="veil" aria-hidden="true"><span>Warming up the workshop…</span></div>
+
+    <p id="file-notice" hidden>
+      This build needs a web server. Run <code>npm start</code>, or download
+      <code>fm-dial.html</code> from the latest release: that one opens straight from a
+      double-click.
+    </p>
+    <script>
+      if (location.protocol === 'file:') document.getElementById('file-notice').hidden = false;
+    </script>
+
+    <dialog id="countries" aria-label="Home country">
+      <form method="dialog" class="dialog-head">
+        <h2>Home country</h2>
+        <button type="submit" aria-label="Close">×</button>
+      </form>
+      <p class="muted">FM carries this country's stations, MW its neighbours'. SW is the world.</p>
+      <input
+        id="country-filter"
+        type="text"
+        placeholder="Filter"
+        aria-label="Filter countries"
+        autocomplete="off"
+      />
+      <ul id="country-list"></ul>
+    </dialog>
+
+    <dialog id="credits" aria-label="About fm-dial">
+      <form method="dialog" class="dialog-head">
+        <h2>About fm-dial</h2>
+        <button type="submit" aria-label="Close">×</button>
+      </form>
+      <p>
+        Real internet radio stations from
+        <a href="https://www.radio-browser.info" target="_blank" rel="noopener noreferrer"
+          >Radio Browser</a
+        >, placed on the dial of a generic 1950s tube radio. FM holds your country, MW the countries
+        around it, SW the world. Between the stations you hear what such a set would pick up.
+      </p>
+      <p>
+        Drag the knobs (flick the tuning knob and it spins on), press the keys, drag the pointer
+        along the glass. Keys: ← → tune (Shift for fine), ↑ ↓ volume, 1 2 3 band, Space on/off, T
+        tone, C view, L daylight.
+      </p>
+      <pre id="notice"></pre>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

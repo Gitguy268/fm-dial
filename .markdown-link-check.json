@@ -1,0 +1,11 @@
+{
+  "ignorePatterns": [
+    { "pattern": "^http://localhost" },
+    { "pattern": "^https://gitguy268-fm-dial\\.vercel\\.app" },
+    { "pattern": "^https://gitguy268\\.github\\.io/fm-dial" },
+    { "pattern": "^https://github\\.com/Gitguy268/fm-dial" }
+  ],
+  "retryOn429": true,
+  "retryCount": 3,
+  "timeout": "20s"
+}
