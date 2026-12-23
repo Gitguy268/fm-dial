@@ -6,5 +6,7 @@ node_modules
 package-lock.json
 models/radio.forma
 src/assets
+src/audio/link/escher.js
+vendor
 # Written by the rolling-release generator.
 .github/workflows/rolling-release.yml

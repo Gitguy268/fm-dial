@@ -5,7 +5,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist', 'dist-single', 'coverage', '.scratch'] },
+  {
+    ignores: ['dist', 'dist-single', 'coverage', '.scratch', 'src/audio/link/escher.js', 'vendor'],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
