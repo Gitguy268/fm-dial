@@ -50,12 +50,12 @@ const D = 240;
 const H = 380;
 const RECESS = 12;
 const FRONT = -D / 2 + RECESS;
-const DIAL = { w: 452, h: 86, z: 112 };
-const GRILLE = { w: 446, h: 142, z: 277 };
-const EYE = { z: 182, r: 12 };
+const DIAL = { w: 452, h: 114, z: 126 };
+const GRILLE = { w: 446, h: 114, z: 291 };
+const EYE = { z: 210, r: 12 };
 const KNOB_X = 206;
 const KNOB_Z = 36;
-const KEYS = ['off', 'mw', 'sw', 'fm', 'tone'];
+const KEYS = ['off', 'mw', 'sw', 'fm', 'vhf', 'digital', 'tone'];
 const KEY = { w: 34, h: 17, pitch: 38, z: 34, out: 16, len: 46 };
 
 /** An outline drawn in the front plane (x across, z up), extruded toward the viewer from y0 to y1. */
@@ -177,7 +177,7 @@ eye_glass = sphere(${EYE.r + 2}) | intersect(box(40, 6, 40)) | move(0, ${FRONT +
 ${knob('knob_volume', -KNOB_X)}
 ${knob('knob_tuning', KNOB_X)}
 
-# Piano keys: off, MW, SW, FM, tone.
+# Piano keys: off, MW, SW, FM, VHF, digital, tone.
 ${KEYS.map((k, i) => key(`key_${k}`, i)).join('\n')}
 
 # Inside: chassis, tubes, back panel, feet and the mains cord.

@@ -17,6 +17,9 @@ const SPIN_DOWN_S = 0.7;
 export interface Tuned {
   station: DialStation | null;
   reception: Reception;
+  /** Strength of its carrier at the aerial, 0–1, and how far off it the pointer is, in kHz. */
+  strength: number;
+  detune: number;
   /** kHz under the pointer, null between short-wave segments. */
   khz: number | null;
   /** The nearest station within preloading range: its stream should start now. */
@@ -30,7 +33,7 @@ export class Tuner {
   /** Knob speed, scale per second, while the flywheel runs on. */
   velocity = 0;
   band: BandId = 'fm';
-  stations: Record<BandId, DialStation[]> = { fm: [], mw: [], sw: [] };
+  stations: Record<BandId, DialStation[]> = { fm: [], mw: [], sw: [], vhf: [] };
   /** Streams that failed: their carriers stay on air without programme. */
   readonly dead = new Set<string>();
   home: Home | null = null;
@@ -75,7 +78,12 @@ export class Tuner {
     const band = BANDS[this.band];
     const khz = khzAt(band, this.pointer);
     const night = this.home ? isNight(this.home.lon, now) : false;
-    let best: { station: DialStation; reception: Reception } | null = null;
+    let best: Omit<Tuned, 'khz' | 'approaching'> = {
+      station: null,
+      reception: NOTHING,
+      strength: 0,
+      detune: 0,
+    };
     let approaching: DialStation | null = null;
     let nearest = Infinity;
     for (const station of this.stations[this.band]) {
@@ -87,17 +95,13 @@ export class Tuner {
       if (khz === null) continue;
       let strength = strengthFor(band, station.km, station.jitter, night);
       if (band.id === 'sw') strength *= fading(seconds, station.jitter);
-      const reception = receive(band, khz - station.khz, strength, this.dead.has(station.uuid));
-      if (reception.rf > (best?.reception.rf ?? 0)) best = { station, reception };
+      const detune = khz - station.khz;
+      const reception = receive(band, detune, strength, this.dead.has(station.uuid));
+      if (reception.rf > best.reception.rf) best = { station, reception, strength, detune };
     }
     // Start a stream once the pointer is within a few channel widths of its carrier.
     if (approaching && nearest > PRELOAD_RANGE) approaching = null;
-    return {
-      station: best?.station ?? null,
-      reception: best?.reception ?? NOTHING,
-      khz,
-      approaching,
-    };
+    return { ...best, khz, approaching };
   }
 }
 

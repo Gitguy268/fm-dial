@@ -37,9 +37,17 @@ import type { Power } from '../radio/power';
  * the parts that move. Forma exports no texture coordinates, so they are projected here.
  */
 
-export const KEY_NAMES = ['off', 'mw', 'sw', 'fm', 'tone'] as const;
+export const KEY_NAMES = ['off', 'mw', 'sw', 'fm', 'vhf', 'digital', 'tone'] as const;
 export type KeyName = (typeof KEY_NAMES)[number];
-const LEGENDS: Record<KeyName, string> = { off: 'OFF', mw: 'MW', sw: 'SW', fm: 'FM', tone: 'TONE' };
+const LEGENDS: Record<KeyName, string> = {
+  off: 'OFF',
+  mw: 'MW',
+  sw: 'SW',
+  fm: 'FM',
+  vhf: 'VHF',
+  digital: 'DIGITAL',
+  tone: 'TONE',
+};
 /** How far a latched key sinks, metres. */
 const KEY_TRAVEL = 0.009;
 
@@ -51,6 +59,7 @@ export interface RadioState {
   band: BandId;
   power: Power;
   speech: boolean;
+  digital: boolean;
   /** Carrier at the detector, 0–1 (the magic eye). */
   signal: number;
   /** Keys held down by a pointer or a finger right now. */
@@ -322,9 +331,10 @@ export class Radio {
     this.knobVolume.rotation.z = -s.volumeAngle;
     this.knobTuning.rotation.z = -s.tuningAngle;
 
-    // Keys: the band key and the tone key latch down; OFF pops everything up.
+    // Keys: the band key and the digital and tone keys latch down; OFF pops everything up.
     for (const k of KEY_NAMES) {
-      const latched = k === 'tone' ? s.speech : s.power.on && k === s.band;
+      const latched =
+        k === 'tone' ? s.speech : k === 'digital' ? s.digital : s.power.on && k === s.band;
       const target = s.pressed.has(k) ? 1.1 : latched ? 1 : 0;
       const now = this.keyPos.get(k)!;
       // Down is quick (a push), up is quicker still (a spring).

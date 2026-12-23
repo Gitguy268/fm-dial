@@ -1,5 +1,6 @@
 // Shared by the browser checks: launching a browser, a fake Radio Browser with generated test
 // streams, and small helpers to read the set's state through ?debug (window.__radio).
+import { readFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 
 export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4197/';
@@ -114,6 +115,12 @@ export const SW = [
   ...FM.slice(0, 1),
 ];
 
+/** Talk stations for VHF: one far enough away to be weak. */
+export const VHF = [
+  { ...raw('vhf-near', 'Praatradio', 'NL', 'The Netherlands', 51.9, 5.4), tags: 'news,talk' },
+  { ...raw('vhf-far', 'Fernfunk', 'DE', 'Germany', 50.94, 9.5), tags: 'news' },
+];
+
 /**
  * Serves Radio Browser and the streams from inside the browser. `offline` makes the directory
  * unreachable. Returns the station clicks the app reported.
@@ -121,6 +128,11 @@ export const SW = [
 export async function mockRadio(context, { offline = false } = {}) {
   const clicks = [];
   const tone = makeWav(90, 440);
+  // The talk stations say the same 12 seconds over and over.
+  const voice = readFileSync(new URL('../tests/fixtures/voice.wav', import.meta.url));
+  const speech = Buffer.concat([voice, ...Array(7).fill(voice.subarray(44))]);
+  speech.writeUInt32LE(speech.length - 8, 4);
+  speech.writeUInt32LE(speech.length - 44, 40);
   const json = (route, body) =>
     route.fulfill({
       status: 200,
@@ -143,6 +155,7 @@ export async function mockRadio(context, { offline = false } = {}) {
       return json(route, { ok: true });
     }
     const q = url.searchParams;
+    if (q.has('tag')) return json(route, VHF);
     if (q.has('geo_lat')) return json(route, [...MW, ...FM]);
     if (q.has('countrycode')) {
       const cc = q.get('countrycode');
@@ -158,7 +171,12 @@ export async function mockRadio(context, { offline = false } = {}) {
     if (url.includes('nocors') && route.request().headers().origin)
       return route.abort('accessdenied');
     const headers = url.includes('nocors') ? {} : { 'access-control-allow-origin': '*' };
-    return route.fulfill({ status: 200, contentType: 'audio/wav', headers, body: tone });
+    return route.fulfill({
+      status: 200,
+      contentType: 'audio/wav',
+      headers,
+      body: url.includes('vhf-') ? speech : tone,
+    });
   });
   return clicks;
 }

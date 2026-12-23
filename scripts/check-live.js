@@ -15,7 +15,7 @@ await page.evaluate(() => window.__radio.press('fm'));
 await page.waitForFunction(() => window.__radio.power.audio > 0.95, null, { timeout: 20000 });
 
 let failures = 0;
-for (const band of ['fm', 'mw', 'sw']) {
+for (const band of ['fm', 'mw', 'sw', 'vhf']) {
   await page.evaluate((b) => window.__radio.press(b), band);
   const picks = await page.evaluate(
     (b) =>

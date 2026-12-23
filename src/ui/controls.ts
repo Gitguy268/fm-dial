@@ -1,4 +1,5 @@
 import { BANDS, type BandId } from '../radio/bands';
+import { cn0 } from '../radio/signal';
 import type { DialStation } from '../radio/stations';
 import { GLASS, TRAVEL } from '../scene/dial';
 import { photoSupported } from '../scene/photo';
@@ -175,7 +176,7 @@ export class Controls {
     if (target.closest('input[type=text], input[type=search], dialog')) return;
     const app = this.app;
     const fine = e.shiftKey ? 0.25 : 1;
-    const bands: Record<string, BandId> = { '1': 'fm', '2': 'mw', '3': 'sw' };
+    const bands: Record<string, BandId> = { '1': 'fm', '2': 'mw', '3': 'sw', '4': 'vhf' };
     if (e.key === 'p' || e.key === 'P') {
       void this.photo();
       return;
@@ -194,6 +195,7 @@ export class Controls {
       e.preventDefault();
       app.togglePower();
     } else if (e.key === 't' || e.key === 'T') void app.press('tone');
+    else if (e.key === 'd' || e.key === 'D') void app.press('digital');
     else if (e.key === 'c' || e.key === 'C') this.nextStop();
     else if (e.key === 'l' || e.key === 'L') this.toggleLight();
   }
@@ -235,9 +237,11 @@ export class Controls {
       const down =
         k === 'tone'
           ? app.speech
-          : k === 'off'
-            ? !app.power.on
-            : app.power.on && app.tuner.band === k;
+          : k === 'digital'
+            ? app.digital
+            : k === 'off'
+              ? !app.power.on
+              : app.power.on && app.tuner.band === k;
       button.setAttribute('aria-pressed', String(down));
     }
     const shown = !app.power.on
@@ -247,13 +251,14 @@ export class Controls {
         : station
           ? station.uuid
           : 'static';
-    if (shown === this.shown && shown !== 'static') return;
+    // Static shows the moving frequency, VHF the state of its link: those two keep changing.
+    if (shown === this.shown && shown !== 'static' && band.id !== 'vhf') return;
     this.shown = shown;
     this.caption.dataset.state =
       shown === 'off' || shown === 'warming' || shown === 'static' ? shown : 'station';
     if (shown === 'off') {
       this.name.textContent = 'fm-dial';
-      this.details.textContent = 'Press FM, MW or SW to switch on';
+      this.details.textContent = 'Press FM, MW, SW or VHF to switch on';
       this.home.hidden = true;
     } else if (shown === 'warming') {
       this.name.textContent = 'Warming up';
@@ -261,14 +266,34 @@ export class Controls {
       this.home.hidden = true;
     } else if (station) {
       this.name.textContent = station.name;
-      this.details.textContent = describe(station, band.id);
+      this.details.textContent =
+        band.id === 'vhf' ? this.describeLink(station) : describe(station, band.id);
       this.home.hidden = !station.homepage;
       if (station.homepage) this.home.href = station.homepage;
     } else {
       this.name.textContent = band.label;
-      this.details.textContent = app.readout;
+      // Digital gives no static between stations: say so, or it looks broken.
+      this.details.textContent =
+        band.id === 'vhf' && app.digital ? `${app.readout} · digital, no signal` : app.readout;
       this.home.hidden = true;
     }
+  }
+
+  /** VHF: where the station is, how strong it comes in, and what the receiver makes of it. */
+  private describeLink(s: DialStation): string {
+    const app = this.app;
+    const link = app.receiver?.link;
+    const where = s.km === null ? s.country : `${s.country} · ${Math.round(s.km)} km`;
+    const state = !app.digital
+      ? 'FM'
+      : link?.failed
+        ? 'digital voice could not be loaded'
+        : !link?.weights
+          ? 'digital, loading'
+          : link.lock
+            ? 'digital, locked'
+            : 'digital, searching';
+    return `${where} · ${Math.round(cn0(app.tuned.strength))} dB-Hz · ${state}`;
   }
 
   /** Flat mode: the printed glass as a picture, with a pointer drawn over it. */

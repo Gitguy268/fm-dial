@@ -273,7 +273,7 @@ nav button[aria-pressed='true'],
   top: 38%;
   transform: translate(-50%, -50%);
   width: min(92vw, 900px);
-  aspect-ratio: 448 / 82;
+  aspect-ratio: 448 / 110;
   background: radial-gradient(ellipse at 50% 40%, #fff4d8, #e9d6ab 70%, #c9ad78);
   border: 6px solid #b48a46;
   border-radius: 8px;

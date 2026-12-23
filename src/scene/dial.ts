@@ -3,13 +3,13 @@ import { BANDS, formatKhz, posOf, type Band, type BandId } from '../radio/bands'
 import type { DialStation } from '../radio/stations';
 
 /**
- * Everything printed: the dial glass (three scales with the stations' names at their
+ * Everything printed: the dial glass (four scales with the stations' names at their
  * frequencies, printed on the back of the glass as on a real set), the glow of the back plate
  * behind it, the magic eye's phosphor and the key legends.
  */
 
 /** Glass size and pointer travel, in metres (from scripts/model.js). */
-export const GLASS = { w: 0.448, h: 0.082 };
+export const GLASS = { w: 0.448, h: 0.11 };
 export const TRAVEL = 0.41;
 
 const W = 3072;
@@ -19,6 +19,7 @@ const ROWS: { band: BandId; ink: string; unit: string }[] = [
   { band: 'fm', ink: '#7d1a12', unit: 'MHz' },
   { band: 'mw', ink: '#1f1a14', unit: 'kHz' },
   { band: 'sw', ink: '#16403a', unit: 'm' },
+  { band: 'vhf', ink: '#1c2f5c', unit: 'MHz' },
 ];
 const FONT = '"Futura", "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", sans-serif';
 
@@ -70,6 +71,13 @@ function scale(ctx: CanvasRenderingContext2D, band: Band, y: number, ink: string
         k % 2000 === 0 ? 20 : k % 1000 === 0 ? 13 : 8,
         k % 2000 === 0 ? String(k / 1000) : undefined,
       );
+  } else if (band.id === 'vhf') {
+    for (let k = band.min; k <= band.max; k += 50)
+      tick(
+        k,
+        k % 200 === 0 ? 20 : k % 100 === 0 ? 13 : 8,
+        k % 200 === 0 ? (k / 1000).toFixed(1) : undefined,
+      );
   } else {
     for (const k of [550, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600])
       tick(k, 20, String(k));
@@ -85,7 +93,7 @@ export function drawGlass(stations: Record<BandId, readonly DialStation[]>): Tex
   const [c, ctx] = canvas(W, H);
   // The frame's lip covers the edges of the glass: print inside it.
   const top = 30;
-  const rowH = (H - 44) / 3;
+  const rowH = (H - 44) / ROWS.length;
   ctx.clearRect(0, 0, W, H);
   // A fine border and the band letters at both ends.
   ctx.strokeStyle = INK;
@@ -93,7 +101,7 @@ export function drawGlass(stations: Record<BandId, readonly DialStation[]>): Tex
   ctx.strokeRect(14, 14, W - 28, H - 28);
   ROWS.forEach(({ band: id, ink, unit }, row) => {
     const band = BANDS[id];
-    const y = top + rowH * row + rowH * 0.72;
+    const y = top + rowH * row + rowH * 0.65;
     scale(ctx, band, y, ink);
     ctx.font = `700 40px ${FONT}`;
     ctx.fillStyle = ink;
