@@ -1,12 +1,12 @@
 import { hash, rng } from '../core/random';
 
 /**
- * The three wavebands and where a station sits on them. One pointer serves all three scales,
+ * The four wavebands and where a station sits on them. One pointer serves all the scales,
  * as on the real set: the knob turns one gang capacitor, the band key picks which coils it tunes,
  * so a band change keeps the pointer where it is and reads a different scale.
  */
 
-export type BandId = 'fm' | 'mw' | 'sw';
+export type BandId = 'fm' | 'mw' | 'sw' | 'vhf';
 
 export interface Segment {
   min: number;
@@ -61,6 +61,17 @@ export const BANDS: Record<BandId, Band> = {
       { min: 17480, max: 17900, label: '16 m' },
       { min: 21450, max: 21850, label: '13 m' },
     ],
+  },
+  // The 2 m band: speech in narrow channels, over the simulated link (src/audio/link).
+  vhf: {
+    id: 'vhf',
+    label: 'VHF',
+    min: 144000,
+    max: 146000,
+    step: 25,
+    capture: 9,
+    am: false,
+    size: 24,
   },
 };
 
@@ -173,5 +184,7 @@ export function place<T extends Placeable>(
 
 /** How a frequency is written on the scale and in the caption. */
 export function formatKhz(band: Band, khz: number): string {
-  return band.id === 'fm' ? `${(khz / 1000).toFixed(1)} MHz` : `${Math.round(khz)} kHz`;
+  if (band.id === 'fm') return `${(khz / 1000).toFixed(1)} MHz`;
+  if (band.id === 'vhf') return `${(khz / 1000).toFixed(3)} MHz`;
+  return `${Math.round(khz)} kHz`;
 }

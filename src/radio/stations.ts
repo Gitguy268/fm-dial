@@ -19,6 +19,7 @@ export interface Station {
   state: string;
   codec: string;
   bitrate: number;
+  tags: string;
   lat: number | null;
   lon: number | null;
   clicks: number;
@@ -144,6 +145,31 @@ export class RadioBrowser {
         near.filter((s) => s.countrycode !== home.countrycode),
         4,
       );
+    } else if (id === 'vhf') {
+      const [news, talk, near] = await Promise.all([
+        this.search({ countrycode: home.countrycode, tag: 'news', limit: 250 }),
+        this.search({ countrycode: home.countrycode, tag: 'talk', limit: 250 }),
+        this.search({
+          tag: 'news',
+          geo_lat: home.lat,
+          geo_long: home.lon,
+          geo_distance: 2_000_000,
+          limit: 250,
+        }),
+      ]);
+      // Escher only does speech. One entry per name: big stations list every bitrate.
+      const names = new Set<string>();
+      pool = [
+        ...news,
+        ...talk,
+        ...perCountry(
+          near.filter((s) => s.countrycode !== home.countrycode && isSpeech(s.tags)),
+          4,
+        ),
+      ].filter((s) => {
+        const name = shortName(s.name);
+        return isSpeech(s.tags) && !names.has(name) && names.add(name);
+      });
     } else {
       pool = perCountry(await this.search({ limit: 1500 }), 1);
     }
@@ -178,6 +204,7 @@ interface RawStation {
   state: string;
   codec: string;
   bitrate: number;
+  tags?: string;
   hls: number;
   geo_lat: number | null;
   geo_long: number | null;
@@ -204,12 +231,27 @@ export function toStations(raw: readonly RawStation[]): Station[] {
       state: r.state ?? '',
       codec: r.codec,
       bitrate: r.bitrate,
+      tags: r.tags ?? '',
       lat: Number.isFinite(r.geo_lat) && r.geo_lat !== null ? r.geo_lat : null,
       lon: Number.isFinite(r.geo_long) && r.geo_long !== null ? r.geo_long : null,
       clicks: r.clickcount,
     });
   }
   return out;
+}
+
+const SPEECH = /\b(talk|speech|spoken|nieuws|nachrichten|noticias|information|politics)\b/;
+const MUSIC =
+  /\b(\w*music\w*|muziek|musik|musique|m[uú]sica|pop|rock|hits?|dance|top ?\d+|jazz|oldies|\d0'?s|classic\w*|schlager|funk|soul|house|techno|folk|smooth)\b/;
+
+/** Mostly talking, going by its tags? "Local news" alone says little: most of those play music. */
+export function isSpeech(tags: string): boolean {
+  const list = tags
+    .toLowerCase()
+    .split(',')
+    .map((t) => t.trim());
+  if (list.some((t) => MUSIC.test(t))) return false;
+  return list.some((t) => SPEECH.test(t) || (/\bnews\b/.test(t) && !/local|regional/.test(t)));
 }
 
 /** At most `n` stations per country, keeping the order (most listened first). */

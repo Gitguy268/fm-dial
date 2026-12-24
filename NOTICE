@@ -27,6 +27,14 @@ three-mesh-bvh 0.10.1 (MIT)
   Bounding volume hierarchy by Garrett Johnson, used by the path tracer.
   https://github.com/gkjohnson/three-mesh-bvh
 
+Escher 1.0 (MIT), commit 8447f0a
+  Neural digital voice for VHF and UHF by Pieter Ibelings (N4IP): the C library
+  and its simulated radio link, unmodified in vendor/escher, compiled to
+  src/audio/link/escher.js, and both sets of weights
+  (src/assets/escher_lite.bin, public/escher/escher.bin).
+  Copyright notice in vendor/escher/LICENSE.
+  https://github.com/ibelinp/escher-vocoder
+
 Adapted code
 ------------
 
@@ -58,6 +66,11 @@ Textures and the HDRI are from Poly Haven and are CC0 (public domain):
     https://polyhaven.com/a/teak_veneer
   Reading Room by Greg Zaal (the room: lighting and reflections)
     https://polyhaven.com/a/reading_room
+
+The voice in tests/fixtures/voice.wav (used by the tests only) comes with
+Escher: FLEURS (A. Conneau et al., 2022), ja_jp, 18091133708988275999, CC BY
+4.0, converted to 16 kHz, trimmed and levelled by Escher's author.
+  https://creativecommons.org/licenses/by/4.0/
 
 The radio is generic. No real manufacturer, model or trademark is shown;
 "fm-dial" on its badge is this project's name.

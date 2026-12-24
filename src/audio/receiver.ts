@@ -1,9 +1,11 @@
+import { RadioLink } from './link/radio-link';
 import { loadWorklet } from './load-worklet';
 import { playSfx, type Sfx } from './sfx';
 import workletUrl from './worklets/static.worklet.ts?worker&url';
 import type { Band } from '../radio/bands';
 import type { Power } from '../radio/power';
 import type { DialStation } from '../radio/stations';
+import { cn0 } from '../radio/signal';
 import type { Tuned } from '../radio/tuner';
 
 /**
@@ -14,6 +16,7 @@ import type { Tuned } from '../radio/tuner';
  *
  *   stream ─► mono ─► band filter ─► (clean | FM distortion) ─► programme ┐
  *   static worklet ──────────────────────────────────────────► static ────┼► tone ─► volume ─►
+ *   on VHF:   mono ─► link (src/audio/link: FM or Escher over simulated radio) ─► programme
  *   output tube ─► speaker ─► warm-up ─► (dry + room) ─► out        hum ──┘
  */
 
@@ -39,6 +42,8 @@ export interface Frame {
   power: Power;
   volume: number;
   speech: boolean;
+  /** VHF: Escher in place of FM. */
+  digital: boolean;
   band: Band;
   tuned: Tuned;
   /** The volume knob moved this much in the last frame (pot scratch). */
@@ -52,12 +57,17 @@ export interface ReceiverEvents {
   dead(uuid: string): void;
   /** A stream started or stopped producing sound. */
   playing(uuid: string, playing: boolean): void;
+  /** The VHF link could not be made. */
+  linkFailed(): void;
 }
 
 export class Receiver {
   readonly ctx: AudioContext;
   private readonly slots = new Map<string, Slot>();
   private noise: AudioWorkletNode | null = null;
+  /** The VHF link, made when the band is first chosen. */
+  link: RadioLink | null = null;
+  private linking = false;
   private readonly programmeIn: GainNode;
   private readonly bandLow: BiquadFilterNode;
   private readonly bandHigh: BiquadFilterNode;
@@ -163,6 +173,22 @@ export class Receiver {
     if (this.ctx.state === 'running') playSfx(this.ctx, this.sfxBus, sound);
   }
 
+  /** Puts the link between the stations and the programme: 7 kHz of speech in, the same out. */
+  private async connectLink(): Promise<void> {
+    if (this.linking) return;
+    this.linking = true;
+    try {
+      const link = await RadioLink.create(this.ctx, () => this.events.linkFailed());
+      const low = (Q: number): BiquadFilterNode =>
+        new BiquadFilterNode(this.ctx, { type: 'lowpass', frequency: 7000, Q });
+      this.programmeIn.connect(low(0.54)).connect(low(1.31)).connect(link.node);
+      link.node.connect(low(0.707)).connect(this.programme);
+      this.link = link;
+    } catch {
+      this.events.linkFailed();
+    }
+  }
+
   /** Called once per animation frame with the state of the set. */
   update(frame: Frame, dt: number): void {
     this.time += dt;
@@ -174,6 +200,15 @@ export class Receiver {
     };
 
     this.manageStreams(frame);
+    const vhf = band.id === 'vhf';
+    if (vhf && !this.link) void this.connectLink();
+    this.link?.run(vhf && (power.on || power.audio > 0));
+    if (vhf)
+      this.link?.set(tuned.station?.uuid ?? null, {
+        digital: frame.digital,
+        cn0Db: Math.round(cn0(tuned.strength) * 10) / 10,
+        detuneHz: Math.round(tuned.detune * 100) * 10,
+      });
 
     // Static: its colour by band, its level by how well the pointer sits on a carrier.
     if (this.noise) {
@@ -190,16 +225,17 @@ export class Receiver {
       p.get('whistleHz')!.setValueAtTime(Math.max(40, r.whistleHz), t);
       smooth(p.get('scratch')!, Math.min(1, frame.potMotion * 40), 0.02);
     }
-    smooth(this.staticGain.gain, (band.am ? 0.32 : 0.2) * r.noise, 0.025);
+    smooth(this.staticGain.gain, vhf ? 0 : (band.am ? 0.32 : 0.2) * r.noise, 0.025);
 
     // Programme: band width of the detector, FM distortion off centre, AM treble lost at the edge.
     const width = band.am ? (band.id === 'sw' ? 3000 : 4500) * (1 - 0.6 * r.distortion) : 15000;
     smooth(this.bandLow.frequency, width, 0.05);
     smooth(this.bandHigh.frequency, band.am ? (band.id === 'sw' ? 220 : 110) : 40, 0.05);
     const d = band.am ? 0 : r.distortion;
-    smooth(this.clean.gain, 1 - d);
+    smooth(this.clean.gain, vhf ? 0 : 1 - d);
     smooth(this.dirty.gain, d * 0.8);
-    smooth(this.programme.gain, r.audio * 0.85);
+    // The link gives noise as well as programme, so it is open all along the band.
+    smooth(this.programme.gain, vhf ? 0.85 : r.audio * 0.85);
 
     smooth(this.toneHigh.frequency, frame.speech ? 300 : 50, 0.08);
     smooth(this.toneLow.frequency, frame.speech ? 3300 : 12000, 0.08);
@@ -212,12 +248,18 @@ export class Receiver {
     // Streams that play outside Web Audio follow the same levels by their element volume.
     for (const slot of this.slots.values()) {
       const tunedHere = tuned.station?.uuid === slot.station.uuid;
-      const level = tunedHere ? r.audio : 0;
+      // On VHF this is what the station sends, whatever is left of it at the pointer.
+      const level = tunedHere ? (vhf ? 1 : r.audio) : 0;
       if (slot.mode === 'graph') smooth(slot.gain.gain, level, 0.03);
       else
         slot.el.volume = Math.min(
           1,
-          level * power.audio * frame.volume ** 2.2 * DIRECT_TRIM * (frame.speech ? 0.8 : 1),
+          // Outside Web Audio there is no way onto the link.
+          (vhf ? 0 : level) *
+            power.audio *
+            frame.volume ** 2.2 *
+            DIRECT_TRIM *
+            (frame.speech ? 0.8 : 1),
         );
     }
   }

@@ -42,7 +42,7 @@
 
     <section id="caption" data-state="off" aria-label="Now playing">
       <p id="station-name">fm-dial</p>
-      <p id="station-details">Press FM, MW or SW to switch on</p>
+      <p id="station-details">Press FM, MW, SW or VHF to switch on</p>
       <a id="station-home" href="#" target="_blank" rel="noopener noreferrer" hidden
         >Station website</a
       >
@@ -54,6 +54,15 @@
         <button type="button" data-key="fm" aria-pressed="false">FM</button>
         <button type="button" data-key="mw" aria-pressed="false">MW</button>
         <button type="button" data-key="sw" aria-pressed="false">SW</button>
+        <button type="button" data-key="vhf" aria-pressed="false">VHF</button>
+        <button
+          type="button"
+          data-key="digital"
+          aria-pressed="false"
+          title="Digital voice on VHF (D)"
+        >
+          Digital
+        </button>
         <button type="button" data-key="tone" aria-pressed="false" title="Speech tone (T)">
           Tone
         </button>
@@ -87,7 +96,9 @@
         <h2>Home country</h2>
         <button type="submit" aria-label="Close">×</button>
       </form>
-      <p class="muted">FM carries this country's stations, MW its neighbours'. SW is the world.</p>
+      <p class="muted">
+        FM carries this country's stations, MW its neighbours'. SW is the world, VHF news and talk.
+      </p>
       <input
         id="country-filter"
         type="text"
@@ -111,9 +122,19 @@
         around it, SW the world. Between the stations you hear what such a set would pick up.
       </p>
       <p>
+        VHF carries news and talk over a simulated radio link, weaker the further away the station
+        is. Press DIGITAL to send the same speech as
+        <a
+          href="https://github.com/ibelinp/escher-vocoder"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Escher</a
+        >, a neural voice mode that stays clear where FM drowns in noise.
+      </p>
+      <p>
         Drag the knobs (flick the tuning knob and it spins on), press the keys, drag the pointer
-        along the glass. Keys: ← → tune (Shift for fine), ↑ ↓ volume, 1 2 3 band, Space on/off, T
-        tone, C view, L daylight.
+        along the glass. Keys: ← → tune (Shift for fine), ↑ ↓ volume, 1 2 3 4 band, D digital, Space
+        on/off, T tone, C view, L daylight.
       </p>
       <pre id="notice"></pre>
     </dialog>

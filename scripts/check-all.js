@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 
 const PORT = 4197;
 const BASE_URL = `http://localhost:${PORT}/`;
-const CHECKS = ['tune', 'controls', 'fallback', 'single', 'perf'];
+const CHECKS = ['tune', 'vhf', 'controls', 'fallback', 'single', 'perf'];
 
 for (const script of ['build', 'build:single']) {
   const result = spawnSync(`npm run ${script}`, { stdio: 'ignore', shell: true });

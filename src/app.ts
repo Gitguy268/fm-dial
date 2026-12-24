@@ -64,6 +64,7 @@ interface Saved {
   band: BandId;
   volume: number;
   speech: boolean;
+  digital: boolean;
   country: string;
 }
 
@@ -76,6 +77,7 @@ export class App {
   readonly controls: Controls;
   volume = 0.45;
   speech = false;
+  digital = false;
   country: string;
   readonly pressed = new Set<KeyName>();
   tuned: Tuned;
@@ -97,6 +99,7 @@ export class App {
     this.tuner.band = saved.band ?? 'fm';
     this.volume = saved.volume ?? 0.45;
     this.speech = saved.speech ?? false;
+    this.digital = saved.digital ?? false;
     this.country = saved.country ?? guessCountry();
     this.tuned = this.tuner.tuned(0);
     this.controls = new Controls(this);
@@ -128,7 +131,7 @@ export class App {
     void this.loadStations();
   }
 
-  /** Fetches home and the three bands, prints them on the glass. */
+  /** Fetches home and the bands, prints them on the glass. */
   async loadStations(): Promise<void> {
     const ticket = ++this.loading;
     this.controls.status('Reading the station list…');
@@ -137,12 +140,17 @@ export class App {
       if (ticket !== this.loading) return;
       this.tuner.home = home;
       const bands = await Promise.all(
-        (['fm', 'mw', 'sw'] as const).map((id) =>
+        (['fm', 'mw', 'sw', 'vhf'] as const).map((id) =>
           this.api.band(id, home).catch((): DialStation[] => []),
         ),
       );
       if (ticket !== this.loading) return;
-      this.tuner.stations = { fm: bands[0]!, mw: bands[1]!, sw: bands[2]! };
+      this.tuner.stations = {
+        fm: bands[0]!,
+        mw: bands[1]!,
+        sw: bands[2]!,
+        vhf: bands[3]!,
+      };
       const glass = drawGlass(this.tuner.stations);
       if (this.world) this.world.radio.setGlass(glass);
       else this.controls.flatGlass(glass.image as HTMLCanvasElement);
@@ -190,8 +198,9 @@ export class App {
 
   /** Band keys switch the set on, as on the real thing; OFF switches it off. */
   async press(key: KeyName): Promise<void> {
-    if (key === 'tone') {
-      this.speech = !this.speech;
+    if (key === 'tone' || key === 'digital') {
+      if (key === 'tone') this.speech = !this.speech;
+      else this.digital = !this.digital;
       this.receiver?.sfx('key');
       this.save();
       return;
@@ -225,6 +234,7 @@ export class App {
       this.receiver = new Receiver({
         dead: (uuid) => this.tuner.dead.add(uuid),
         playing: () => {},
+        linkFailed: () => this.controls.status('VHF could not start in this browser.'),
       });
     }
     await this.receiver.start();
@@ -275,6 +285,7 @@ export class App {
         power: this.power,
         volume: this.volume,
         speech: this.speech,
+        digital: this.digital,
         band,
         tuned: this.tuned,
         potMotion: this.volumeMoved,
@@ -292,6 +303,7 @@ export class App {
         band: this.tuner.band,
         power: this.power,
         speech: this.speech,
+        digital: this.digital,
         signal: r.rf,
         pressed: this.pressed,
       },
@@ -350,6 +362,7 @@ export class App {
       band: this.tuner.band,
       volume: this.volume,
       speech: this.speech,
+      digital: this.digital,
       country: this.country,
     };
     try {

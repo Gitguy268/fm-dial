@@ -50,6 +50,11 @@ export function receive(band: Band, detune: number, strength: number, dead = fal
   const x = detune / band.capture;
   const rf = strength * passband(x);
   if (rf <= 0) return NOTHING;
+  if (band.id === 'vhf') {
+    // Noise and distortion come out of the simulated link itself; this is for the eye and the
+    // caption, which names a station once there is something to hear.
+    return { ...NOTHING, rf, audio: dead ? 0 : smoothstep(0, 0.1, passband(x)), noise: 0 };
+  }
   if (!band.am) {
     // FM captures: past its threshold the limiter takes the noise away almost at once.
     const quieting = smoothstep(0.04, 0.3, rf);
@@ -98,6 +103,11 @@ export function strengthFor(band: Band, km: number | null, jitter: number, night
     const d = km ?? 150;
     return Math.min(1, Math.max(0.12, (1 - d / 700) * j));
   }
+  if (band.id === 'vhf') {
+    // Barely past the horizon: a carrier that far away is weak, but Escher still reads it.
+    const d = km ?? 120;
+    return Math.min(1, Math.max(0.12 + 0.3 * jitter, (1 - d / 260) * j));
+  }
   if (band.id === 'mw') {
     const d = km ?? 900;
     const ground = Math.max(0, 1 - d / 400);
@@ -106,6 +116,12 @@ export function strengthFor(band: Band, km: number | null, jitter: number, night
   }
   return Math.min(1, 0.28 + 0.4 * jitter);
 }
+
+/**
+ * VHF: signal power over noise density in dB-Hz, as the simulated link wants it. FM needs about 46
+ * to be understood, Escher about 33: the far half of the band lies between the two.
+ */
+export const cn0 = (strength: number): number => 30 + 32 * strength;
 
 /** Is it dark at this longitude right now? A rough solar clock, good to an hour or so. */
 export function isNight(lon: number, date = new Date()): boolean {

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BANDS, MIN_SPACING, frequencyInName, khzAt, place, posOf } from '../src/radio/bands';
-import { distanceKm, fading, passband, receive, strengthFor } from '../src/radio/signal';
+import { cn0, distanceKm, fading, passband, receive, strengthFor } from '../src/radio/signal';
 import {
   RadioBrowser,
   guessCountry,
+  isSpeech,
   perCountry,
   shortName,
   toStations,
@@ -105,6 +106,17 @@ describe('signal', () => {
     );
   });
 
+  it('puts near VHF stations within reach of FM and far ones within reach of Escher only', () => {
+    expect(cn0(strengthFor(BANDS.vhf, 10, 0.5, false))).toBeGreaterThan(55);
+    for (const jitter of [0, 0.5, 1]) {
+      const far = cn0(strengthFor(BANDS.vhf, 400, jitter, false));
+      expect(far).toBeGreaterThan(33);
+      expect(far).toBeLessThan(46);
+    }
+    expect(receive(BANDS.vhf, 0, 0.3).audio).toBe(1);
+    expect(receive(BANDS.vhf, 9, 0.3).rf).toBe(0);
+  });
+
   it('fades short wave within its bounds', () => {
     for (let t = 0; t < 300; t += 0.7) {
       const f = fading(t, 0.37);
@@ -174,6 +186,45 @@ describe('stations', () => {
     expect(shortName('A very long station name indeed').length).toBeLessThanOrEqual(16);
   });
 
+  it('tells speech from music by the tags', () => {
+    expect(isSpeech('business,news,talk')).toBe(true);
+    expect(isSpeech('talk & speech')).toBe(true);
+    expect(isSpeech('culture,information,news,public service')).toBe(true);
+    expect(isSpeech('news,pop,rock')).toBe(false);
+    expect(isSpeech("local news,80's")).toBe(false);
+    expect(isSpeech('community radio,local news')).toBe(false);
+    expect(isSpeech('')).toBe(false);
+  });
+
+  it('puts each speech station on VHF once, home country first', async () => {
+    const at = (id: string, name: string, cc: string, tags: string) =>
+      raw({
+        stationuuid: id,
+        name,
+        countrycode: cc,
+        tags,
+        url_resolved: `https://${id}.example/s`,
+        geo_lat: 52,
+        geo_long: 5,
+      });
+    const bnr = at('bnr', 'BNR Nieuwsradio', 'NL', 'news,talk');
+    const fetcher = async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes('/json/servers')) return Response.json([{ name: 'a.example' }]);
+      if (url.includes('geo_lat'))
+        return Response.json([
+          bnr,
+          at('dlf', 'Deutschlandfunk | MP3', 'DE', 'news'),
+          at('dlf2', 'Deutschlandfunk | AAC', 'DE', 'news'),
+          at('swr', 'SWR3', 'DE', 'news,pop'),
+        ]);
+      return Response.json([bnr]);
+    };
+    const api = new RadioBrowser(fetcher as unknown as typeof fetch, null);
+    const band = await api.band('vhf', { countrycode: 'NL', lat: 52, lon: 5 });
+    expect(band.map((s) => s.uuid).sort()).toEqual(['bnr', 'dlf']);
+  });
+
   it('guesses the home country from the browser languages', () => {
     expect(guessCountry(['nl-NL', 'en'])).toBe('NL');
     expect(guessCountry(['de'])).toBe('DE');
@@ -218,6 +269,7 @@ describe('tuner', () => {
       state: '',
       codec: 'MP3',
       bitrate: 128,
+      tags: '',
       lat: null,
       lon: null,
       clicks: 0,

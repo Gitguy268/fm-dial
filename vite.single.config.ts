@@ -5,8 +5,9 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 /**
  * The single-file build: the same source as the app, as one index.html that opens from file://
- * with a double-click. The model, textures, room and the static worklet are all inside it. Only
- * the stations come from outside, as they must: the Radio Browser directory and the streams.
+ * with a double-click. The model, textures, room and the worklets and Escher Lite are all inside it. Only
+ * the stations come from outside, as they must (the Radio Browser directory and the streams), and
+ * on a fast machine the full Escher weights.
  */
 
 /** three.js logs through console.log and keeps URL comments in GLSL strings; neither belongs in a shipped file. */
@@ -23,14 +24,14 @@ function scrubThree(): Plugin {
   };
 }
 
-/** The worklet is its own chunk, reached by URL. Its code becomes a data: URL in place of that URL. */
+/** Each worklet is its own chunk, reached by URL. Its code becomes a data: URL in place of that URL. */
 function inlineWorklet(): Plugin {
   return {
     name: 'inline-worklet',
     enforce: 'post',
     generateBundle(_, bundle) {
       for (const [fileName, output] of Object.entries(bundle)) {
-        if (!/static\.worklet-[\w-]+\.js$/.test(fileName)) continue;
+        if (!/(static|link)\.worklet-[\w-]+\.js$/.test(fileName)) continue;
         const code = output.type === 'chunk' ? output.code : String(output.source);
         const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
         delete bundle[fileName];
@@ -100,7 +101,8 @@ export default defineConfig({
     viteSingleFile({ removeViteModuleLoader: true }),
     auditSingleFile(OUT_DIR),
   ],
-  worker: { format: 'es' },
+  // Classic workers: Chromium starts no module worker from file://.
+  worker: { format: 'iife' },
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true,

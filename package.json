@@ -1,6 +1,6 @@
 {
   "name": "fm-dial",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Internet radio behind the glass dial of a 1950s tube radio, modelled in WebGL: real stations from Radio Browser, static between them, tubes that warm up.",
   "type": "module",
@@ -26,6 +26,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "model": "node scripts/model.js",
+    "wasm": "emcc -O3 -ffast-math -msimd128 -Ivendor/escher src/audio/link/link.c vendor/escher/escher.c vendor/escher/radiosim.c -o src/audio/link/escher.js -sMODULARIZE -sEXPORT_ES6 -sSINGLE_FILE -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS,ccall,HEAPF32",
     "check:links": "markdown-link-check --quiet --config .markdown-link-check.json README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
     "check:browser": "node scripts/check-all.js",
     "check:live": "node scripts/check-live.js",

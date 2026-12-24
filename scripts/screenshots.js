@@ -101,6 +101,28 @@ for (const [name, light, stop] of [
   await context.close();
 }
 
+// VHF with DIGITAL down, on the furthest talk station, close up.
+{
+  const { context, page } = await open();
+  await playing(page, 'dial');
+  await page.evaluate(() => {
+    const a = window.__radio;
+    const far = [...a.tuner.stations.vhf].sort((x, y) => (y.km ?? 0) - (x.km ?? 0))[0];
+    a.tuner.band = 'vhf';
+    a.tuneTo(far.khz);
+    return a.press('vhf').then(() => a.press('digital'));
+  });
+  await page.waitForFunction(() => window.__radio.receiver.link?.weights === 'full', null, {
+    timeout: 20000,
+  });
+  // The change of weights breaks the lock for a moment.
+  await page.waitForTimeout(3000);
+  await page.waitForFunction(() => window.__radio.receiver.link.lock > 0, null, { timeout: 20000 });
+  await page.screenshot({ path: `${OUT}/vhf.png` });
+  jpg(`${OUT}/vhf.png`, `${OUT}/vhf.jpg`);
+  await context.close();
+}
+
 // Phone.
 {
   const { context, page } = await open({ width: 390, height: 844, scale: 2 });

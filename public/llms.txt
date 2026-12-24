@@ -2,7 +2,7 @@
 
 > A 1950s tube radio in the browser, tuned to real internet radio stations from Radio Browser, with static between them.
 
-The page shows a 3D tube table radio. FM, MW and SW keys switch it on and pick a band; the tuning knob moves a pointer along a glass dial printed with real station names. FM holds stations from the visitor's country, MW the region within 2,000 km, SW one station per country worldwide. Between stations there is static; on a station the stream plays through a modelled tube receiver.
+The page shows a 3D tube table radio. FM, MW, SW and VHF keys switch it on and pick a band; the tuning knob moves a pointer along a glass dial printed with real station names. FM holds stations from the visitor's country, MW the region within 2,000 km, SW one station per country worldwide, VHF news and talk stations over a simulated radio link, as FM or as Escher neural digital voice. Between stations there is static; on a station the stream plays through a modelled tube receiver.
 
 - [Source code](https://github.com/Gitguy268/fm-dial): MIT licence, TypeScript, three.js, Web Audio
 - [README](https://github.com/Gitguy268/fm-dial/blob/main/README.md): controls, how the reception and sound are modelled, what was tested

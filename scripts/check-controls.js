@@ -12,6 +12,7 @@ const state = (page) =>
       pointer: a.tuner.pointer,
       volume: a.volume,
       speech: a.speech,
+      digital: a.digital,
       country: a.country,
     };
   });
@@ -43,6 +44,21 @@ await run('controls', async (browser) => {
   await page.waitForTimeout(300);
   let s = await state(page);
   assert(s.on && s.band === 'fm', `after clicking the FM key: ${JSON.stringify(s)}`);
+  const [vx, vy] = await at(page, 'vhf');
+  await page.mouse.click(vx, vy);
+  const [dx, dy] = await at(page, 'digital');
+  await page.mouse.click(dx, dy);
+  await page.waitForTimeout(300);
+  s = await state(page);
+  assert(s.band === 'vhf' && s.digital, `after the VHF and DIGITAL keys: ${JSON.stringify(s)}`);
+  await page.keyboard.press('d');
+  await page.keyboard.press('2');
+  await page.waitForTimeout(100);
+  await page.keyboard.press('4');
+  await page.waitForTimeout(100);
+  s = await state(page);
+  assert(s.band === 'vhf' && !s.digital, `after D and 4: ${JSON.stringify(s)}`);
+  await page.click('.strip [data-key="digital"]');
   const [mx, my] = await at(page, 'mw');
   await page.mouse.click(mx, my);
   await page.waitForTimeout(300);
@@ -143,7 +159,7 @@ await run('controls', async (browser) => {
   await page.reload();
   await page.waitForFunction(() => window.__radio?.world, null, { timeout: 60000 });
   const restored = await state(page);
-  for (const k of ['band', 'volume', 'speech', 'country'])
+  for (const k of ['band', 'volume', 'speech', 'digital', 'country'])
     assert(restored[k] === saved[k], `${k} came back as ${restored[k]}, not ${saved[k]}`);
   assert(!restored.on, 'the set should come back switched off (audio needs a click)');
   assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
